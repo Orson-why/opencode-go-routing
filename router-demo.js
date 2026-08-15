@@ -1,10 +1,10 @@
-// OpenCode Go 三档路由样板（DSH workflow）
+// OpenCode Go 三档路由样板（DSH workflow）—— 规划前置版
 // ------------------------------------------------------------
-// 通用骨架：改 PROFILE 里的模型 ID 和三个 phase 的任务描述即可复用。
+// 两段式用法（人验收计划后再执行，防止便宜模型照着错计划干）：
+//   1) mode=plan（默认）：heavy 出计划+验收标准，log 输出 → 人花 30 秒验收计划（免费）
+//   2) mode=exec：把验收过的计划通过 args.plan 传回，fast 侦察 + medium 按计划执行
 // 规则（详见同目录 README.md）：
-//   fast   70-80%  杂活/fan-out 默认
-//   medium 15-25%  日常主力
-//   heavy  <5%     攻坚，配额内使用
+//   heavy 管方向（规划/攻坚，<5%）、medium 干日常（15-25%）、fast 干杂活（70-80%）
 // 注意：子代理不继承主模型，每个 agent() 必须显式指定 provider+model。
 // ------------------------------------------------------------
 
@@ -28,31 +28,56 @@ const pick = (tier) => { ledger[tier]++; return PROFILE.routes[tier][0]; };
 const run = (tier, prompt, label) =>
   agent(prompt, { provider: PROFILE.provider, model: pick(tier), label });
 
-// 目标从 workflow args 传入（如 {"target": "你的目标"}），勿留裸占位符
+// 目标与模式从 workflow args 传入（勿留裸占位符）；plan 模式产出计划，exec 模式消费计划
 const target = args?.target ?? "（未指定目标：请在 workflow args 里传 target）";
+const mode = args?.mode ?? "plan"; // "plan" | "exec"
 
-// 1) fast 层 fan-out 侦察：任务可拆时并行
+// ---------- 模式 1：规划（heavy 出计划，人工验收后放行） ----------
+if (mode === "plan") {
+  phase("0. heavy 规划");
+  const plan = await run(
+    "heavy",
+    `你是规划者。目标：${target}\n` +
+      `输出格式：\n1. 分步计划（≤5 步，每步一句话）\n2. 每步的验收标准\n3. 主要风险（≤3 条）\n控制在 300 字内，只给结论。`,
+    "plan"
+  );
+  log("=== 计划（请人工验收）===\n" + plan);
+  log("下一步：确认计划无误后，用 args { mode: 'exec', target, plan: '<上面的计划>' } 重跑执行");
+  return {
+    provider: PROFILE.provider,
+    routes: PROFILE.routes,
+    ledger,
+    mode,
+    target,
+    plan,
+  };
+}
+
+// ---------- 模式 2：执行（fast 侦察 + medium 按计划干活 + heavy 兜底评审） ----------
+if (!args?.plan) {
+  log("⚠ 未传 args.plan：请先跑 mode=plan 拿到计划并人工验收，再带 plan 重跑执行");
+}
+const plan = args?.plan ?? "（无计划，按常识执行）";
+
 phase("1. fast 层 fan-out 侦察");
 const probes = await parallel([
-  () => run("fast", `一句话总结 ${target} 的主要结构。`, "probe-1"),
-  () => run("fast", `用一句话指出 ${target} 最明显的问题点。`, "probe-2"),
-  () => run("fast", `用一句话概括 ${target} 当前状态。`, "probe-3"),
+  () => run("fast", `按计划侦察：一句话总结 ${target} 的主要结构。`, "probe-1"),
+  () => run("fast", `按计划侦察：用一句话指出 ${target} 最明显的问题点。`, "probe-2"),
+  () => run("fast", `按计划侦察：用一句话概括 ${target} 当前状态。`, "probe-3"),
 ]);
 const findings = probes.filter(Boolean).join("\n");
 
-// 2) medium 层主任务：汇总侦察结果，产出方案
-phase("2. medium 层主任务");
-const plan = await run(
+phase("2. medium 按计划执行");
+const result = await run(
   "medium",
-  `基于以下侦察结果，用 3 句话给出下一步方案：\n${findings}`,
-  "plan"
+  `计划（人工已验收）：\n${plan}\n\n侦察结果：\n${findings}\n\n按计划完成目标并输出结果，不要偏离计划。`,
+  "execute"
 );
 
-// 3) heavy 层攻坚（可选）：只在需要架构级判断时启用，注意配额
-phase("3. heavy 层攻坚");
+phase("3. heavy 兜底评审（可选，按需）");
 const review = await run(
   "heavy",
-  `用 2 句话评审该方案的主要风险：\n${plan}`,
+  `用 2 句话评审以下执行结果的主要风险：\n${result}`,
   "review"
 );
 
@@ -61,8 +86,10 @@ return {
   provider: PROFILE.provider,
   routes: PROFILE.routes,
   ledger,
+  mode,
   target,
-  probes,
   plan,
+  findings,
+  result,
   review,
 };
