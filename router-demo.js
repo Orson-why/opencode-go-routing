@@ -18,7 +18,7 @@ const PROFILE = {
     // glm 系（1.4/4.4）实际是中档价，不放 fast
     fast:   ["mimo-v2.5", "deepseek-v4-flash", "hy3", "minimax-m3"], // 0.14~0.3 档；前两个带图
     medium: ["deepseek-v4-pro", "qwen3.7-plus", "glm-5.2", "kimi-k2.7-code"], // 文本主力 v4-pro；带图 qwen3.7-plus
-    heavy:  ["grok-4.5", "qwen3.8-max", "kimi-k3"], // 2/6 带图 > 2.5/7.5 > 3/15(2x)；gpt-5.6-luna 解析异常暂不可用
+    heavy:  ["qwen3.8-max", "kimi-k3", "grok-4.5"], // 2.5/7.5 > 3/15(2x)；grok-4.5(2/6) pi-ai 栈正常但 workflow 子代理返回 null，勿用于 agent()
   },
 };
 
