@@ -101,3 +101,6 @@
 | `gpt-5.6-luna`（补注册） | openai-completions | ⚠️ 网关直调返回正常内容，但 pi-ai 解析出 0 块（网关流式行为特殊），待 pi-ai 更新 |
 
 **套餐 19 个模型 vs pi-ai 目录（16 个已注册）**：`GLM-5.3`、`GPT 5.6 Luna`、`Qwen3.8 Max` 三个未注册模型已通过 `patch-opencode-models.py` 补进 pi-ai 目录（含官方 `/models` 里多出的 `glm-5`、`qwen3.5-plus`、`kimi-k2.5`、`minimax-m2.5`、`mimo-v2-pro`、`mimo-v2-omni`、`hy3-preview` 共 10 个；配置按同系列近似模型推断）。**注意：DSH 加载的是全局安装的 pi-ai（npm 全局 node_modules 下的 `@deepseek-ai/dsh`），补丁后需重启 DSH 生效，升级 DSH 后需重打补丁（重跑脚本即可，自动备份）。** `kimi-k3` 单价 3/15（$M in/out）确认是 2x；`deepseek-v4-flash` 0.14/0.28 与 `hy3` 0.14/0.58 是最便宜的 fast 档。
+
+## Skill ��װ
+- \model-routing\ skill λ�ڱ��ֿ� \model-routing/SKILL.md\��װ�� \.agents/skills\ ����ģ�ͻ��ڸ�������ʱ�Զ���������·�ɡ�
