@@ -67,10 +67,19 @@ const probes = await parallel([
 ]);
 const findings = probes.filter(Boolean).join("\n");
 
-phase("2. medium 按计划执行");
+phase("2. medium 产出修改（子代理只出补丁，不声称执行）");
+// files: { "路径": "文件内容" } —— 由调用方（主会话）在运行前把目标文件真实内容填入，
+// 因为 workflow 子代理没有文件工具，只能基于喂进去的内容推理
+const files = args?.files ?? {};
+const fileBlock = Object.entries(files)
+  .map(([p, c]) => `### 文件 ${p}\n\`\`\`\n${String(c).slice(0, 8000)}\n\`\`\``)
+  .join("\n\n");
 const result = await run(
   "medium",
-  `计划（人工已验收）：\n${plan}\n\n侦察结果：\n${findings}\n\n按计划完成目标并输出结果，不要偏离计划。`,
+  `计划（人工已验收）：\n${plan}\n\n侦察结果：\n${findings}\n\n` +
+    (fileBlock ? `目标文件真实内容：\n${fileBlock}\n\n` : "") +
+    `任务：基于上面的真实文件内容，输出具体修改。每个文件给出：修改点定位 + 替换后的完整代码块。\n` +
+    `铁律：你只能输出修改内容文本，禁止声称"已修改/已执行/已测试"——你没有执行能力，执行由主会话完成。`,
   "execute"
 );
 
@@ -92,4 +101,5 @@ return {
   findings,
   result,
   review,
+  note: "子代理输出的是修改补丁文本，真实文件写入由主会话用编辑工具应用后再验证",
 };
